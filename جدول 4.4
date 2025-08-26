@@ -1,0 +1,47 @@
+install.packages("knitr")
+library(knitr)
+
+joint_shannon_entropy <- function(alpha1, alpha2, lambda1, lambda2, delta) {
+  term1 <- (alpha1 - 1) / alpha1
+  term2 <- (alpha2 - 1) / alpha2
+  term3 <- log(4 * alpha1 * alpha2 * lambda1 * lambda2)
+  term4 <- 2 * digamma(1) 
+  term5 <- digamma(alpha1 + 1)
+  term6 <- digamma(alpha2 + 1)
+  series_sum <- 0
+  for (i in 0:10) {
+    numerator <- (-1)^i * delta^(i + 1)
+    denominator <- (i + 1)
+    term_a <- ((1 + (-1)^(i + 1)) / (i + 2))^2
+    term_b <- delta * ((1 + (-1)^(i + 2)) / (i + 3))^2
+    series_sum <- series_sum + (numerator / denominator) * (term_a + term_b)
+  }
+  term7 <- (1/4) * series_sum
+  term1 + term2 - term3 - term4 + term5 + term6 - term7
+}
+
+alpha1_values <- c(0.1, 1, 2.5, 5)
+alpha2_values <- c(0.1, 1, 2.5, 5)
+
+delta_values  <- c(-0.9, 0.1, 0.9)
+
+lambda_pairs <- list(
+  c(0.7, 0.9),   
+  c(1.2, 1.4)    
+)
+
+for (lp in lambda_pairs) {
+  lambda1 <- lp[1]; lambda2 <- lp[2]
+  for (delta in delta_values) {
+    M <- outer(
+      alpha1_values, alpha2_values,
+      Vectorize(function(a1, a2) joint_shannon_entropy(a1, a2, lambda1, lambda2, delta))
+    )
+    dimnames(M) <- list(paste0("alpha1=", alpha1_values),
+                        paste0("alpha2=", alpha2_values))
+    cat(sprintf("\n--- Grid: delta = %g, lambda1 = %g, lambda2 = %g ---\n",
+                delta, lambda1, lambda2))
+    print(round(M, 3))
+  }
+}
+
